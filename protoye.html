@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pacman Movement</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Open Sans', sans-serif;
+        }
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: #1b1c28;
+            position: relative;
+        }
+        .pacman {
+            position: absolute;
+            left: 0;
+            top: 0;
+            transition: left 0.1s, top 0.1s;
+        }
+        .food {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background-color: yellow;
+            border-radius: 50%;
+        }
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 30px;
+            font-weight: bold;
+        }
+        .score, .lives, .timer {
+            position: absolute;
+            top: 10px;
+            color: white;
+            font-size: 18px;
+        }
+        .score {
+            left: 10px;
+        }
+        .lives {
+            right: 10px;
+        }
+        .timer {
+            right: 10px;
+            top: 30px;
+        }
+    </style>
+</head>
+<body>
+    <div class="score">Score: 0</div>
+    <div class="lives">HP: 2</div>
+    <div class="timer">Time: 30</div>
+    <div class="pacman">
+        <img id="pacman-img" src="pacmanLeft.png" alt="Pacman">
+    </div>
+    <div class="enemy">
+        <img id="redGhost" src="redGhost.png" alt="redGhost">
+        <img id="pinkGhost" src="pinkGhost.png" alt="pinkGhost">
+        <img id="orangeGhost" src="orangeGhost.png" alt="orangeGhost">
+        <img id="blueGhost" src="blueGhost.png" alt="blueGhost">
+    </div>
+
+    <div class="game-over" style="display: none;">Game Over! Score: 0</div>
+
+    <script>
+        let score = 0;
+        let lives = 2;
+        let timeLeft = 30; // Starting time for the countdown
+
+        function Pacman() {
+            this.x = 0;
+            this.y = 0;
+            this.step = 10;
+            this.element = document.querySelector('.pacman');
+            this.img = document.getElementById('pacman-img');
+            this.directions = {
+                ArrowLeft: 'pacmanLeft.png',
+                ArrowRight: 'pacmanRight.png',
+                ArrowUp: 'pacmanUp.png',
+                ArrowDown: 'pacmanDown.png'
+            };
+        }
+
+        const pacman = new Pacman();
+
+        // Update Pacman's position
+        function updatePosition() {
+            pacman.element.style.left = pacman.x + 'px';
+            pacman.element.style.top = pacman.y + 'px';
+        }
+
+        // Listen to key events to move Pacman
+        document.addEventListener('keydown', function(e) {
+            if (e.key in pacman.directions) {
+                pacman.img.src = pacman.directions[e.key];
+            }
+            switch(e.key) {
+                case 'ArrowUp':
+                    pacman.y -= pacman.step;
+                    break;
+                case 'ArrowDown':
+                    pacman.y += pacman.step;
+                    break;
+                case 'ArrowLeft':
+                    pacman.x -= pacman.step;
+                    break;
+                case 'ArrowRight':
+                    pacman.x += pacman.step;
+                    break;
+            }
+            updatePosition();
+            checkCollisions();
+        });
+
+        updatePosition();
+
+        // Ghost object (faster speed)
+        function Ghost(id) {
+            this.x = Math.floor(Math.random() * 400);
+            this.y = Math.floor(Math.random() * 400);
+            this.step = 15; // Faster ghost speed
+            this.element = document.getElementById(id);
+
+            this.move = function(targetX, targetY) {
+                if (Math.abs(targetX - this.x) > Math.abs(targetY - this.y)) {
+                    if (targetX > this.x) this.x += this.step;
+                    else if (targetX < this.x) this.x -= this.step;
+                } else {
+                    if (targetY > this.y) this.y += this.step;
+                    else if (targetY < this.y) this.y -= this.step;
+                }
+
+                this.x = Math.max(0, Math.min(400, this.x));
+                this.y = Math.max(0, Math.min(400, this.y));
+
+                this.element.style.position = 'absolute';
+                this.element.style.left = this.x + 'px';
+                this.element.style.top = this.y + 'px';
+            }
+        }
+
+        const ghosts = [
+            new Ghost('redGhost'),
+            new Ghost('pinkGhost'),
+            new Ghost('orangeGhost'),
+            new Ghost('blueGhost')
+        ];
+
+        function moveGhosts() {
+            ghosts.forEach(g => g.move(pacman.x, pacman.y));
+        }
+        setInterval(moveGhosts, 300);
+
+        // Create 50 food items
+        function createFood() {
+            const foodContainer = document.body;
+            for (let i = 0; i < 50; i++) {
+                const food = document.createElement('div');
+                food.classList.add('food');
+                food.style.left = `${Math.random() * 400}px`;
+                food.style.top = `${Math.random() * 400}px`;
+                food.dataset.food = true; // Mark as food
+                foodContainer.appendChild(food);
+            }
+        }
+
+        // Check for collision with food and ghosts
+        function checkCollisions() {
+            // Check if Pacman eats food
+            const foods = document.querySelectorAll('.food');
+            foods.forEach(food => {
+                const foodRect = food.getBoundingClientRect();
+                const pacmanRect = pacman.element.getBoundingClientRect();
+                if (pacmanRect.left < foodRect.right && pacmanRect.right > foodRect.left &&
+                    pacmanRect.top < foodRect.bottom && pacmanRect.bottom > foodRect.top) {
+                    food.remove(); // Remove food when eaten
+                    score++;
+                    document.querySelector('.score').textContent = `Score: ${score}`;
+                }
+            });
+
+            // Check if Pacman collides with any ghost
+            ghosts.forEach(ghost => {
+                const ghostRect = ghost.element.getBoundingClientRect();
+                const pacmanRect = pacman.element.getBoundingClientRect();
+                if (pacmanRect.left < ghostRect.right && pacmanRect.right > ghostRect.left &&
+                    pacmanRect.top < ghostRect.bottom && pacmanRect.bottom > ghostRect.top) {
+                    lives--;
+                    document.querySelector('.lives').textContent = `HP: ${lives}`;
+                    if (lives <= 0) {
+                        gameOver();
+                    }
+                }
+            });
+        }
+
+        // Game Over
+        function gameOver() {
+            const gameOverDiv = document.querySelector('.game-over');
+            gameOverDiv.textContent = `Game Over! Score: ${score}`;
+            gameOverDiv.style.display = 'block';
+            document.removeEventListener('keydown', movePacman); // Stop Pacman from moving
+        }
+
+        // Countdown Timer
+        function startTimer() {
+            const timerElement = document.querySelector('.timer');
+            const timerInterval = setInterval(function() {
+                timeLeft--;
+                timerElement.textContent = `Time: ${timeLeft}`;
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval); // Stop the timer
+                    gameOver(); // End the game
+                }
+            }, 1000);
+        }
+
+        createFood();
+        startTimer();
+    </script>
+</body>
+</html>

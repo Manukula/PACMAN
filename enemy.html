@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>enemy</title>
+</head>
+
+<style>
+      *{
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: 'Open Sans', sans-serif;
+    }
+    body{
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        background: #1b1c28;
+    }
+</style>
+<body>
+    <div class="enemy">
+        <img id="redGhost" src="redGhost.png" alt="redGhost">
+        <img id="pinkGhost" src="pinkGhost.png" alt="pinkGhost">
+        <img id="orangeGhost" src="orangeGhost.png" alt="orangeGhost">
+        <img id="blueGhost" src="blueGhost.png" alt="blueGhost">
+    </div>
+    <script>
+        function Ghost(id) {
+            this.x = Math.floor(Math.random() * 400);
+            this.y = Math.floor(Math.random() * 400);
+            this.step = 10;
+            this.element = document.getElementById(id);
+            this.move = function() {
+                const dir = Math.floor(Math.random() * 4);
+                switch(dir) {
+                    case 0: this.x -= this.step; break; // left
+                    case 1: this.x += this.step; break; // right
+                    case 2: this.y -= this.step; break; // up
+                    case 3: this.y += this.step; break; // down
+                }
+                // Keep ghosts within window bounds (0-400px)
+                this.x = Math.max(0, Math.min(400, this.x));
+                this.y = Math.max(0, Math.min(400, this.y));
+                this.element.style.position = 'absolute';
+                this.element.style.left = this.x + 'px';
+                this.element.style.top = this.y + 'px';
+            }
+        }
+        const ghosts = [
+            new Ghost('redGhost'),
+            new Ghost('pinkGhost'),
+            new Ghost('orangeGhost'),
+            new Ghost('blueGhost')
+        ];
+        function moveGhosts() {
+            ghosts.forEach(g => g.move());
+        }
+        setInterval(moveGhosts, 300);
+    </script>
+    
+</body>
+</html>

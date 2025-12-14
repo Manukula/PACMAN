@@ -87,70 +87,191 @@
     <div class="play-ground" id="playGround"></div>
   </div>
 
-  <script src="script.js">
-    const levelMap = [
-    "111111111111111111111111111111",
-    "122222222222222122222222222221",
-    "121111211111111111121111112121",
-    "122222222222122222222222222221",
-    "121111211111121111112111112121",
-    "122222222222222122222222222221",
-    "121111111111121111111111112121",
-    "122222222222222222222222222221",
-    "111111211111111111111121111111",
-    "122222222222122222222222222221",
-    "121111211111121111112111112121",
-    "122222222222222222222222222221",
-    "111111111111121111111111111111",
-    "122222222222222122222222222221",
-    "121111111111121111111111112121",
-    "122222222222222222222222222221",
-    "111111211111111111111221111111",
-    "122222222222122222222222222221",
-    "121111211111121111112111112121",
-    "122222222222222222222222222221",
-    "111111111111121111111111111111",
-    "122222222222222122222222222221",
-    "121111211111121111112111112121",
-    "122222222222222222222222222221",
-    "111111221111111111111121111111",
-    "122222222222122222222222222221",
-    "121111211111121111112111112121",
-    "122222222222222222222222222221",
-    "122222222222222222222222222221",
-    "111111111111111111111111111111"
-    ];
+    <div class="pacman">
+        <img id="pacman-img" src="pacmanLeft.png" alt="Pacman">
+    </div>
 
+    <div class="enemy">
+        <img id="redGhost" src="redGhost.png" alt="redGhost">
+        <img id="pinkGhost" src="pinkGhost.png" alt="pinkGhost">
+        <img id="orangeGhost" src="orangeGhost.png" alt="orangeGhost">
+        <img id="blueGhost" src="blueGhost.png" alt="blueGhost">
+    </div>
+
+  <script>
+    const levelMap = [
+      "111111111111111111111111111111",
+      "122222222222222122222222222221",
+      "121111211111111111121111112121",
+      "122222222222122222222222222221",
+      "121111211111121111112111112121",
+      "122222222222222122222222222221",
+      "121111111111121111111111112121",
+      "122222222222222222222222222221",
+      "111111211111111111111121111111",
+      "122222222222122222222222222221",
+      "121111211111121111112111112121",
+      "122222222222222222222222222221",
+      "111111111111121111111111111111",
+      "122222222222222122222222222221",
+      "121111111111121111111111112121",
+      "122222222222222222222222222221",
+      "111111211111111111111221111111",
+      "122222222222122222222222222221",
+      "121111211111121111112111112121",
+      "122222222222222222222222222221",
+      "111111111111121111111111111111",
+      "122222222222222122222222222221",
+      "121111211111121111112111112121",
+      "122222222222222222222222222221",
+      "111111221111111111111121111111",
+      "122222222222122222222222222221",
+      "121111211111121111112111112121",
+      "122222222222222222222222222221",
+      "122222222222222222222222222221",
+      "111111111111111111111111111111"
+    ];
     const gridSize = levelMap.length;
     const playGround = document.getElementById("playGround");
-
-    const stage = levelMap.map(row => row.split('').map(cell => parseInt(cell)));
-
-    function renderStagae() {
+    let stage = levelMap.map(row => row.split('').map(cell => parseInt(cell)));
+    let pelletCount = stage.flat().filter(c => c === 2).length;
+    let score = 0;
+    // Pac-Man and Ghosts use grid coordinates
+    let pacman = { row: 1, col: 1, dir: 'ArrowLeft' };
+    let ghosts = [
+      { row: 1, col: gridSize-2, id: 'redGhost' },
+      { row: gridSize-2, col: 1, id: 'pinkGhost' },
+      { row: gridSize-2, col: gridSize-2, id: 'orangeGhost' },
+      { row: Math.floor(gridSize/2), col: Math.floor(gridSize/2), id: 'blueGhost' }
+    ];
+    function renderStage() {
       playGround.innerHTML = "";
       for (let row = 0; row < gridSize; row++) {
         for (let col = 0; col < gridSize; col++) {
           const cell = document.createElement("div");
           cell.classList.add("cell");
-
           if (stage[row][col] === 1) {
             cell.classList.add("wall");
           } else {
             cell.classList.add("path");
-
             if (stage[row][col] === 2) {
               const pellet = document.createElement("div");
               pellet.classList.add("pellet");
               cell.appendChild(pellet);
             }
           }
-
+          // Render Pac-Man
+          if (row === pacman.row && col === pacman.col) {
+            const img = document.createElement("img");
+            img.src = pacman.dir === 'ArrowLeft' ? 'pacmanLeft.png' :
+                      pacman.dir === 'ArrowRight' ? 'pacmanRight.png' :
+                      pacman.dir === 'ArrowUp' ? 'pacmanUp.png' : 'pacmanDown.png';
+            img.style.width = '90%';
+            cell.appendChild(img);
+          }
+          // Render Ghosts
+          ghosts.forEach(g => {
+            if (row === g.row && col === g.col) {
+              const img = document.createElement("img");
+              img.src = g.id + '.png';
+              img.style.width = '90%';
+              cell.appendChild(img);
+            }
+          });
           playGround.appendChild(cell);
         }
       }
+      document.querySelector('.score').textContent = 'Score: ' + score;
+    }
+    function movePacman(dir) {
+      let dRow = 0, dCol = 0;
+      if (dir === 'ArrowUp') dRow = -1;
+      if (dir === 'ArrowDown') dRow = 1;
+      if (dir === 'ArrowLeft') dCol = -1;
+      if (dir === 'ArrowRight') dCol = 1;
+      let newRow = pacman.row + dRow;
+      let newCol = pacman.col + dCol;
+      if (stage[newRow][newCol] !== 1) {
+        pacman.row = newRow;
+        pacman.col = newCol;
+        pacman.dir = dir;
+        // Eat pellet
+        if (stage[newRow][newCol] === 2) {
+          stage[newRow][newCol] = 0;
+          score++;
+          pelletCount--;
+          if (pelletCount === 0) {
+            alert('Stage Complete!');
+          }
+        }
+      }
+      renderStage();
+    }
+    document.addEventListener('keydown', function(e) {
+      if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key)) {
+        movePacman(e.key);
+      }
+    });
+    function findNextStep(fromRow, fromCol, toRow, toCol) {
+      const dirs = [
+      { r: -1, c: 0 },
+      { r: 1, c: 0 },
+      { r: 0, c: -1 },
+      { r: 0, c: 1 }
+      ];
+      const rows = gridSize, cols = gridSize;
+      const startKey = fromRow + ',' + fromCol;
+      const targetKey = toRow + ',' + toCol;
+      const queue = [{ r: fromRow, c: fromCol }];
+      const parent = {};
+      parent[startKey] = null;
+      while (queue.length) {
+      const cur = queue.shift();
+      const curKey = cur.r + ',' + cur.c;
+      if (curKey === targetKey) break;
+      for (const d of dirs) {
+        const nr = cur.r + d.r;
+        const nc = cur.c + d.c;
+        if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
+        if (stage[nr][nc] === 1) continue; // wall
+        const key = nr + ',' + nc;
+        if (parent[key] !== undefined) continue;
+        parent[key] = curKey;
+        queue.push({ r: nr, c: nc });
+      }
+      }
+      if (parent[targetKey] === undefined) return null; // no path
+      // reconstruct path: from target back to start
+      let stepKey = targetKey;
+      let prevKey = parent[stepKey];
+      while (prevKey !== null && prevKey !== startKey) {
+      stepKey = prevKey;
+      prevKey = parent[stepKey];
+      }
+      const [nr, nc] = stepKey.split(',').map(Number);
+      return { r: nr, c: nc };
+    }
+
+    function moveGhosts() {
+      for (const g of ghosts) {
+      const next = findNextStep(g.row, g.col, pacman.row, pacman.col);
+      if (next && stage[next.r][next.c] !== 1) {
+        g.row = next.r;
+        g.col = next.c;
+      }
+      if (g.row === pacman.row && g.col === pacman.col) {
+        clearInterval(ghostTimer);
+        alert('Game Over!');
+        break;
+      }
+      }
+      renderStage();
     }
 
     renderStage();
+    // Set ghosts faster (lower ms = faster). Adjust ghostIntervalMs to make them 2 seconds faster if needed.
+    const ghostIntervalMs = 200; // faster movement (lower number = faster). Change this value as desired.
+    const ghostTimer = setInterval(moveGhosts, ghostIntervalMs);
   </script>
 
 </body>

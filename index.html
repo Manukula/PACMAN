@@ -72,6 +72,43 @@
       background-color: #f5f5f5;
       border-radius: 50%;
     }
+
+    /* Touch / mobile D-pad */
+    .dpad {
+      position: fixed;
+      bottom: 18px;
+      left: 18px;
+      width: 120px;
+      height: 120px;
+      z-index: 60;
+      display: none; /* shown on small screens */
+      pointer-events: auto;
+    }
+    .dpad .btn {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      -webkit-user-select: none; -ms-user-select: none; user-select: none;
+    }
+    .dpad .up { left: 38px; top: 0; }
+    .dpad .down { left: 38px; bottom: 0; }
+    .dpad .left { left: 0; top: 38px; }
+    .dpad .right { right: 0; top: 38px; }
+
+    /* show D-pad on narrow screens */
+    @media (max-width: 700px) {
+      .dpad { display: block; }
+      /* make play area larger touch targets optional */
+      .cell { border: 0px solid transparent; }
+    }
   </style>
 </head>
 <body>
@@ -96,6 +133,14 @@
         <img id="pinkGhost" src="pinkGhost.png" alt="pinkGhost">
         <img id="orangeGhost" src="orangeGhost.png" alt="orangeGhost">
         <img id="blueGhost" src="blueGhost.png" alt="blueGhost">
+    </div>
+
+    <!-- Mobile D-pad controls -->
+    <div class="dpad" id="dpad" aria-hidden="false">
+      <button class="btn up" data-dir="ArrowUp">↑</button>
+      <button class="btn left" data-dir="ArrowLeft">←</button>
+      <button class="btn right" data-dir="ArrowRight">→</button>
+      <button class="btn down" data-dir="ArrowDown">↓</button>
     </div>
 
   <script>
@@ -272,7 +317,38 @@
     // Set ghosts faster (lower ms = faster). Adjust ghostIntervalMs to make them 2 seconds faster if needed.
     const ghostIntervalMs = 200; // faster movement (lower number = faster). Change this value as desired.
     const ghostTimer = setInterval(moveGhosts, ghostIntervalMs);
-  </script>
 
+    // --- Mobile touch controls: start/stop continuous move on touch or mouse hold ---
+    let moveIntervalId = null;
+    const moveDelay = 120; // ms between repeated moves while holding
+    function startMove(dir) {
+      // perform one immediate move and then repeat while held
+      movePacman(dir);
+      if (moveIntervalId) clearInterval(moveIntervalId);
+      moveIntervalId = setInterval(() => movePacman(dir), moveDelay);
+    }
+    function stopMove() {
+      if (moveIntervalId) { clearInterval(moveIntervalId); moveIntervalId = null; }
+    }
+    const dpad = document.getElementById('dpad');
+    // Touch events
+    dpad.addEventListener('touchstart', function(e) {
+      e.preventDefault();
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      const dir = btn.dataset.dir;
+      startMove(dir);
+    }, { passive: false });
+    dpad.addEventListener('touchend', function(e) {
+      e.preventDefault(); stopMove();
+    });
+    dpad.addEventListener('touchcancel', function() { stopMove(); });
+    // Mouse support for desktop testing
+    dpad.addEventListener('mousedown', function(e) {
+      e.preventDefault(); const btn = e.target.closest('button'); if (!btn) return; startMove(btn.dataset.dir);
+    });
+    document.addEventListener('mouseup', function() { stopMove(); });
+
+  </script>
 </body>
 </html>
